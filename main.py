@@ -7,6 +7,7 @@ network, deterministic.
 """
 
 import os
+import unicodedata
 
 ENTRY = "Watch sunrise spill gold over Bromo's crater, then eat sizzling nasi goreng in a Yogyakarta alley as gamelan drifts from the temple \u2014 Indonesia doesn't invite you, it just makes staying home feel like the mistake."
 
@@ -21,6 +22,13 @@ def main():
         raise SystemExit("entry must be exactly one line")
     if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in line):
         raise SystemExit("entry line must not contain control characters")
+    # Invisible characters the gate would count as content but a reader
+    # (and the judge) cannot see: Unicode format characters (category Cf,
+    # e.g. zero-width space U+200B, BOM U+FEFF) and the non-breaking space
+    # U+00A0, which is not ordinary whitespace yet looks identical to it.
+    # The gate reads raw UTF-8 bytes, so these must be caught here.
+    if any(unicodedata.category(ch) == "Cf" or ch == "\u00a0" for ch in line):
+        raise SystemExit("entry line must not contain invisible format characters")
     if line != line.strip():
         raise SystemExit("entry line must not start or end with whitespace")
     os.makedirs("/output", exist_ok=True)
